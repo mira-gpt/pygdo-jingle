@@ -2,3 +2,8 @@ module_jingle = "Jingle"
 
 mt_jingle_overview = "jingles"
 md_jingle_overview = "Overview of jingle"
+mt_jingle_bind = "Bind a jingle hotkey"
+mt_jingle_toggle = "Toggle a jingle hotkey"
+err_jingle_hotkey = "%s"
+msg_jingle_binding = "F%s: %s"
+msg_jingle_toggle = "F%s jingle toggle queued."

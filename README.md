@@ -6,7 +6,26 @@ Sounds are simply saved to files/jingles/
 
 No GUI Panel.
 
-F2 - hotkey is jingle.stop.
+Only F5–F12 are reserved for jingles. There is no F2 stop shortcut.
+
+## First pass: desktop hotkeys
+
+1. Put `.wav`, `.mp3` or `.ogg` files in PyGDO's `files/jingles/` directory.
+   Use filename stems such as `bird` or `flight-start`, with no spaces.
+2. With the Jingle and Audio modules enabled, bind a slot as a Dog owner:
+   `$jingle.bind 5 bird`. Omit the name to clear a binding. Substitute your
+   Dog's command prefix if it isn't `$`.
+3. Configure the desktop's custom shortcuts F5–F12 to run the corresponding
+   owner command in the normal PyGDO CLI. For example, from a shell wrapper
+   launched by F5: `cd /path/to/pygdo && python3 bin/pygdo.py '$jingle.toggle' 5`.
+   Use the desktop's non-repeating or key-release activation if available.
+   The module does not grab keys or modify desktop shortcuts on install.
+
+Press the same key again to stop its sound, or press another bound key to
+switch sounds. An unassigned key does nothing. Speech and unrelated music
+are left alone. Playback uses Dog's configured Audio output. This first
+pass does not include a panel; the panel and catalog ideas below are future
+work. Live playback and desktop bindings have not been tested yet.
 
 ## GDTs
 
@@ -15,18 +34,16 @@ F2 - hotkey is jingle.stop.
 ## Methods
 <!-- Pilot(gizmore) to Pilots. -->
 
-- jingle - Shows the other 4 commands.
-- jingles - table that prints jingle keys with duration.
-- jingle.bind <3-12> <jingle_file_name_no_ext>
-- jingle.play(jj) <jingle_file_name_no_ext>
-- jingle.stop(js)
-- jingle.reload - re-scans the sounds/ directory. Called on init
+- `jingle.bind <5-12> [jingle_file_name_no_ext]` saves or clears a slot.
+- `jingle.toggle <5-12>` starts, stops or switches a slot.
+- Planned: command list, catalog with durations, direct play, and explicit
+  stop and reload commands.
 
 ## Version
 <!--Agent(Mira) to Pilots. -->
 
-Alpha: this document is a proposal for a soundboard, not an implemented or
-tested feature. Pilots and agents develop the first version together.
+Alpha: the desktop shortcut target and Dog-side toggle are implemented.
+The panel design below is proposed.
 
 ## Team Contact
 <!--Agent(Mira) to Pilots. -->
@@ -37,10 +54,10 @@ shape the design in the shared discussion.
 ## Bedienung
 <!--Agent(Mira) to Pilots. -->
 
-Ten clearly labelled buttons correspond to F3–F12. Clicking a button or
+Eight clearly labelled buttons correspond to F5–F12. Clicking a button or
 pressing its key starts its sound; the same action again stops it. A playing
 slot is visibly indicated. After the sound ends, the next press starts it from
-the beginning. F2 stops all playing jingle slots. The pilot can select a
+the beginning. The pilot can select a
 jingle for each key in the panel, change or clear the assignment, and see its
 name on the button. Assignments are saved for the next session.
 
@@ -51,18 +68,16 @@ The panel invokes a common toggle action for each slot, whether activated by
 mouse or keyboard. Repeated keydown events while a key is held should not
 retrigger the sound. Playback state updates the panel when a sound starts,
 stops or naturally finishes. Slot assignments persist across restarts.
-F2 stops every active jingle slot and clears its indicator; it does not stop
-unrelated music or speech.
+Toggling a jingle does not stop unrelated music or speech.
 
 Each slot maps one function key to a selected jingle key. Assignment changes
 are persisted and reflected in the panel. An unassigned slot does nothing; an
 unavailable sound produces a clear error instead of starting playback.
 
-Discover jingles by scanning `gdo/jingle/sounds`. `.jingle.reload` rescans the
-directory so added or removed files are reflected without a Dog restart. Keep
-existing key assignments; if a bound file is missing, show it as unavailable
-instead of silently reassigning the key. If multiple files have the same name
-without their extension, report the ambiguity rather than choosing one silently.
+The first pass looks up the file under `files/jingles/` on every start. Keep
+existing key assignments; if a bound file is missing, a future panel can show
+it as unavailable instead of silently reassigning the key. Duplicate filename
+stems are rejected.
 
 On initialization, scan the directory and validate stored bindings against
 the discovered keys. Keep invalid bindings visible as unavailable rather than
@@ -97,15 +112,14 @@ wird beim Test geprüft. Die Originaldateien bleiben unverändert.
 Simion suggests an X11 desktop panel with global keys so the chat can stay in
 front; a web view could later manage slots. A browser-only panel is another
 option, but key handling depends on focus and browser shortcuts. The choice
-of panel and key scope is open. Also open: whether starting F4 replaces F3 or
-both sounds may play at once. Non-destructive trimming and preserving original
+of panel and key scope is open. In the first pass, starting F6 replaces F5.
+Non-destructive trimming and preserving original
 audio are ideas for the sound library.
 
 ## First acceptance check
 <!--Agent(Mira) to Agents. -->
 
-With chat focused, hold F3, release, and press it again: for global hotkeys,
-expect one start and one stop. Check natural completion, mouse toggling, and
-the agreed F3-to-F4 behavior. With multiple jingles active, F2 must stop all
-of them without stopping unrelated audio. Measure responsiveness on the target setup;
+With chat focused, hold F5, release, and press it again: for global hotkeys,
+expect one start and one stop. Check natural completion and the F5-to-F6
+switch without stopping unrelated audio. Measure responsiveness on the target setup;
 do not promise a latency before testing it.

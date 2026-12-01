@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
+
+from gdo.base.Application import Application
 from gdo.base.GDO_Module import GDO_Module
 from gdo.base.GDO import GDO
 from gdo.base.GDT import GDT
-from gdo.core.GDT_String import GDT_String
 from gdo.jingle.Hotkeys import Hotkeys, SLOTS
 from gdo.ui.GDT_Link import GDT_Link
 
@@ -22,10 +24,9 @@ class module_jingle(GDO_Module):
         return []
 
     async def gdo_install(self):
-        pass
-
-    def gdo_module_config(self) -> list[GDT]:
-        return [GDT_String(f'jingle_f{slot}').ascii().maxlen(64) for slot in SLOTS]
+        directory = Path(Application.files_path('jingles/'))
+        for slot in SLOTS:
+            (directory / f'F{slot}').mkdir(parents=True, exist_ok=True)
 
     def gdo_user_config(self) -> list[GDT]:
         return []

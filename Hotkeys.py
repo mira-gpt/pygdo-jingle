@@ -1,5 +1,4 @@
 import asyncio
-import re
 
 from gdo.audio.PlaybackTasks import PlaybackTasks
 from gdo.audio.module_audio import module_audio
@@ -11,17 +10,24 @@ SLOTS = range(5, 13)
 SUFFIXES = {'.mp3', '.ogg', '.wav'}
 
 
-def jingle_path(directory, key):
-    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}', key):
-        raise ValueError('Use a filename stem with letters, digits, hyphens or underscores.')
-    matches = []
-    if directory.is_dir():
-        matches = [path for path in directory.iterdir() if path.stem == key
-                   and path.suffix.lower() in SUFFIXES and not path.is_symlink() and path.is_file()]
-    if len(matches) != 1:
-        reason = 'Ambiguous' if matches else 'Unknown'
-        raise ValueError(f'{reason} jingle: {key}')
-    return matches[0]
+def jingle_files(directory, slot):
+    if slot not in SLOTS:
+        raise ValueError('Choose F5–F12.')
+    folder = directory / f'F{slot}'
+    if folder.is_symlink():
+        return []
+    try:
+        return [path for path in folder.iterdir()
+                if path.suffix.lower() in SUFFIXES and not path.is_symlink() and path.is_file()]
+    except FileNotFoundError:
+        return []
+
+
+def jingle_path(directory, slot):
+    matches = jingle_files(directory, slot)
+    if len(matches) > 1:
+        raise ValueError('Keep only one audio file in this slot folder.')
+    return matches[0] if matches else None
 
 
 def jingle_command(path):
@@ -58,7 +64,7 @@ class Hotkeys:
         self._active = None
         self._lock = asyncio.Lock()
 
-    async def toggle(self, slot, directory, key):
+    async def toggle(self, slot, directory):
         if slot not in SLOTS:
             raise ValueError('Choose F5–F12.')
         async with self._lock:
@@ -67,9 +73,10 @@ class Hotkeys:
             if active and active_slot == slot:
                 await self._stop(task)
                 return
-            if not key:
+            path = jingle_path(directory, slot)
+            if path is None:
                 return
-            command = jingle_command(jingle_path(directory, key))
+            command = jingle_command(path)
             if active:
                 await self._stop(task)
             self._active = (slot, PlaybackTasks.start(play_jingle(command)))

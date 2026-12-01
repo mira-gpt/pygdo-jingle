@@ -13,8 +13,7 @@ class toggle(Method):
 
     def gdo_execute(self):
         slot = self.param_value('slot')
-        key = self.gdo_module().get_config_val(f'jingle_f{slot}') or ''
-        args = ('jingle.ipc_toggle', [str(slot), key or '-'])
+        args = ('jingle.ipc_toggle', [str(slot)])
         if Application.db().is_in_transaction():
             Application.defer_after_commit(IPC.send_to_dog, *args)
         else:

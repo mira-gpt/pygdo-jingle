@@ -1,21 +1,23 @@
 # Jingle
 
-Sounds are simply saved to files/jingles/
-
-?OGG, MP3 and WAV are supported?
+Each hotkey uses its own folder under `files/jingles/`.
 
 No GUI Panel.
 
 Only F5–F12 are reserved for jingles. There is no F2 stop shortcut.
 
+Jingle installation creates `files/jingles/F5/` through `files/jingles/F12/`
+without touching existing sounds.
+
 ## First pass: desktop hotkeys
 
-1. Put `.wav`, `.mp3` or `.ogg` files in PyGDO's `files/jingles/` directory.
-   Use filename stems such as `bird` or `flight-start`, with no spaces.
-2. With the Jingle and Audio modules enabled, bind a slot as a Dog owner:
-   `$jingle.bind 5 bird`. Omit the name to clear a binding. Substitute your
-   Dog's command prefix if it isn't `$`.
-3. Configure the desktop's custom shortcuts F5–F12 to run the corresponding
+1. Put one `.wav`, `.mp3` or `.ogg` file in the corresponding hotkey folder.
+   For example, `files/jingles/F12/bird.ogg` assigns the bird to F12.
+   To switch slots, move the file to the other slot folder. An empty folder
+   does nothing; more than one supported file is an error. Symlinks and
+   files in the old flat directory are ignored. No bind command is needed.
+2. With Jingle and Audio enabled, configure the desktop's F5–F12 shortcuts
+   to run the corresponding
    owner command in the normal PyGDO CLI. For example, from a shell wrapper
    launched by F5: `cd /path/to/pygdo && python3 bin/pygdo.py '$jingle.toggle' 5`.
    Use the desktop's non-repeating or key-release activation if available.
@@ -34,9 +36,12 @@ work. Live playback and desktop bindings have not been tested yet.
 ## Methods
 <!-- Pilot(gizmore) to Pilots. -->
 
-- `jingle.bind <5-12> [jingle_file_name_no_ext]` saves or clears a slot.
+- The old `jingle.bind` command now points to the slot folder without saving anything.
 - `jingle.toggle <5-12>` starts, stops or switches a slot.
-- Planned: command list, catalog with durations, direct play, and explicit
+- `jingle.status` shows all F5–F12 slots and flags folders with multiple sounds.
+- `jingle.catalog [page]` lists playable slots and filenames, five per page.
+  Neither command plays anything or changes a slot.
+- Planned: command list, audio durations, direct play, and explicit
   stop and reload commands.
 
 ## Version
@@ -74,10 +79,8 @@ Each slot maps one function key to a selected jingle key. Assignment changes
 are persisted and reflected in the panel. An unassigned slot does nothing; an
 unavailable sound produces a clear error instead of starting playback.
 
-The first pass looks up the file under `files/jingles/` on every start. Keep
-existing key assignments; if a bound file is missing, a future panel can show
-it as unavailable instead of silently reassigning the key. Duplicate filename
-stems are rejected.
+Dog checks the slot folder on each start. The folder contents are the stored
+assignment. Changing them does not interrupt a sound already playing.
 
 On initialization, scan the directory and validate stored bindings against
 the discovered keys. Keep invalid bindings visible as unavailable rather than

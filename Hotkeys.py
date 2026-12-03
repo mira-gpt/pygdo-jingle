@@ -3,6 +3,7 @@ import asyncio
 from gdo.audio.PlaybackTasks import PlaybackTasks
 from gdo.audio.module_audio import module_audio
 from gdo.audio.session import audio_session_command
+from gdo.base.process_label import labeled_command
 from gdo.base.Logger import Logger
 
 
@@ -35,10 +36,10 @@ def jingle_command(path):
     target = audio.cfg_output_device()
     if not target:
         raise ValueError('Dog audio output is not configured.')
-    return audio_session_command([
+    return audio_session_command(labeled_command([
         'ffmpeg', '-nostdin', '-hide_banner', '-loglevel', 'error', '-re',
         '-i', str(path), '-vn', '-f', 'pulse', '-device', target, 'jingle',
-    ], audio.get_config_val('audio_output_session_user') or None)
+    ], 'dog-jingle-key', 'keyboard-jingle-playback'), audio.get_config_val('audio_output_session_user') or None)
 
 
 async def play_jingle(command):

@@ -36,6 +36,12 @@ class module_jingle(GDO_Module):
     def gdo_init(self):
         self.hotkeys = Hotkeys()
 
+    def gdo_subscribe_events(self):
+        Application.EVENTS.subscribe_once('bot_joined_server', self.warm_hotkeys)
+
+    async def warm_hotkeys(self, _user):
+        self.hotkeys.warm(Path(Application.files_path('jingles/')))
+
     def gdo_load_scripts(self, page: 'GDT_Page'):
         self.add_js('js/pygdo-jingle.js')
         self.add_css('css/pygdo-jingle.css')

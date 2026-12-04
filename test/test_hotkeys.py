@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from gdo.audio.PlaybackTasks import PlaybackTasks
 from gdo.base.Application import Application
 from gdo.base.Render import Mode
-from gdo.jingle.Hotkeys import Hotkeys, SLOTS, jingle_path
+from gdo.jingle.Hotkeys import Hotkeys, PCMCache, SLOTS, jingle_path
 from gdo.jingle.method.bind import bind
 from gdo.jingle.method.catalog import catalog
 from gdo.jingle.method.ipc_toggle import ipc_toggle
@@ -141,11 +141,13 @@ class HotkeyTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_switch_and_toggle_stop_only_the_active_jingle(self):
         hotkeys = Hotkeys()
+        hotkeys._pcm = None
         playing = asyncio.Event()
         started = []
         stopped = []
 
-        async def fake_play(path):
+        async def fake_play(path, pcm):
+            self.assertIsNone(pcm)
             started.append(path)
             playing.set()
             try:
@@ -174,6 +176,45 @@ class HotkeyTest(unittest.IsolatedAsyncioTestCase):
         finally:
             speech.cancel()
             await asyncio.gather(speech, return_exceptions=True)
+
+    async def test_warmed_jingle_plays_pcm_without_redecoding(self):
+        hotkeys = Hotkeys()
+        hotkeys._pcm = PCMCache()
+        with patch('gdo.jingle.Hotkeys.decode_jingle', new_callable=AsyncMock) as decode, \
+             patch('gdo.jingle.Hotkeys.jingle_pcm_command', return_value=['paplay']) as command, \
+             patch('gdo.jingle.Hotkeys.play_jingle', new_callable=AsyncMock) as play:
+            decode.return_value = b'\x00' * 8
+            hotkeys.warm(self.directory)
+            await hotkeys._pcm._worker
+            await hotkeys.toggle(12, self.directory)
+            await hotkeys._active[1]
+            command.assert_called_once_with()
+            play.assert_awaited_once_with(['paplay'], decode.return_value)
+            self.assertEqual(1, sum(call.args == (self.first,) for call in decode.await_args_list))
+
+    async def test_pcm_cache_refreshes_changed_files_and_forgets_deleted_slots(self):
+        cache = PCMCache()
+        with patch('gdo.jingle.Hotkeys.decode_jingle', new_callable=AsyncMock) as decode:
+            decode.side_effect = [b'old', b'new']
+            self.assertIsNone(cache.get(12, self.first))
+            self.assertIsNone(cache.get(12, self.first))
+            await cache._worker
+            self.assertEqual(b'old', cache.get(12, self.first))
+            self.first.write_bytes(b'changed source')
+            self.assertIsNone(cache.get(12, self.first))
+            await cache._worker
+            self.assertEqual(b'new', cache.get(12, self.first))
+            self.assertIsNone(cache.get(12, None))
+            self.assertNotIn(12, cache._clips)
+            self.assertEqual(2, decode.await_count)
+
+    async def test_unavailable_pcm_is_not_decoded_repeatedly(self):
+        cache = PCMCache()
+        with patch('gdo.jingle.Hotkeys.decode_jingle', new_callable=AsyncMock, return_value=None) as decode:
+            self.assertIsNone(cache.get(12, self.first))
+            await cache._worker
+            self.assertIsNone(cache.get(12, self.first))
+            decode.assert_awaited_once_with(self.first)
 
     async def test_desktop_shortcut_payload_reaches_dog_for_each_slot(self):
         with patch.object(Application, 'get_mode', return_value=Mode.render_cli):

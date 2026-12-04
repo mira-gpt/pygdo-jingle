@@ -29,6 +29,12 @@ are left alone. Playback uses Dog's configured Audio output. This first
 pass does not include a panel; the panel and catalog ideas below are future
 work. Live playback and desktop bindings have not been tested yet.
 
+When `paplay` is available, Dog decodes short slot clips into RAM in the
+background after its first connector joins. The cache keeps up to 2 MiB of
+PCM per slot (16 MiB total). A changed slot is detected on the next press;
+uncached or longer sounds still stream through FFmpeg without waiting for the
+cache. This does not bypass the shortcut's normal PyGDO CLI startup.
+
 ## GDTs
 
 - GDT_Jingle - A scanned jingles/ directory result (select) - usual text completion.

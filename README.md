@@ -4,24 +4,28 @@ Each hotkey uses its own folder under `files/jingles/`.
 
 No GUI Panel.
 
-Only F5–F12 are reserved for jingles. There is no F2 stop shortcut.
-
-Jingle installation creates `files/jingles/F5/` through `files/jingles/F12/`
-without touching existing sounds.
+Jingle installation creates the slots `NUM_0` through `NUM_9`, plus `NUM_DIV`,
+`NUM_MUL`, `NUM_PLUS`, `NUM_MINUS`, `NUM_ENTER` and `NUM_COMMA` under
+`files/jingles/`, without touching existing sounds. Keep clips as regular files
+so Mogwai's `gdo_backup_mogwai.sh` includes them in the PyGDO file backup.
 
 ## First pass: desktop hotkeys
 
 1. Put one `.wav`, `.mp3` or `.ogg` file in the corresponding hotkey folder.
-   For example, `files/jingles/F12/bird.ogg` assigns the bird to F12.
+   For example, `files/jingles/NUM_9/bird.ogg` assigns the bird to slot `NUM_9`.
    To switch slots, move the file to the other slot folder. An empty folder
    does nothing; more than one supported file is an error. Symlinks and
    files in the old flat directory are ignored. No bind command is needed.
-2. With Jingle and Audio enabled, configure the desktop's F5–F12 shortcuts
-   to run the corresponding
-   owner command in the normal PyGDO CLI. For example, from a shell wrapper
-   launched by F5: `cd /path/to/pygdo && python3 bin/pygdo.py '$jingle.toggle' 5`.
+2. With Jingle and Audio enabled, assign the desired desktop shortcut to the
+   corresponding owner command, for example `pygdo '.jingle.toggle 9'` for
+   `NUM_9` or `pygdo '.jingle.toggle DIV'` for `NUM_DIV`. Full slot names work
+   too. The shortcut itself can use a modifier or a different key.
    Use the desktop's non-repeating or key-release activation if available.
-   The module does not grab keys or modify desktop shortcuts on install.
+   On install in a local Xfwm/X11 user session, PyGDO configures available
+   Ctrl+keypad bindings (not Num Lock). It leaves conflicting shortcuts intact
+   and removes superseded bare-key bindings only when they point to the same
+   PyGDO jingle. With sudo/root, a headless session, or another window manager,
+   the installer only creates the slot folders; configure shortcuts manually.
 
 Press the same key again to stop its sound, or press another bound key to
 switch sounds. An unassigned key does nothing. Speech and unrelated music
@@ -31,9 +35,10 @@ work. Live playback and desktop bindings have not been tested yet.
 
 When `paplay` is available, Dog decodes short slot clips into RAM in the
 background after its first connector joins. The cache keeps up to 2 MiB of
-PCM per slot (16 MiB total). A changed slot is detected on the next press;
+PCM per slot (32 MiB total). A changed slot is detected on the next press;
 uncached or longer sounds still stream through FFmpeg without waiting for the
 cache. This does not bypass the shortcut's normal PyGDO CLI startup.
+Dog's `clear_cache` event drops the PCM cache without stopping playback.
 
 ## GDTs
 
@@ -43,10 +48,12 @@ cache. This does not bypass the shortcut's normal PyGDO CLI startup.
 <!-- Pilot(gizmore) to Pilots. -->
 
 - The old `jingle.bind` command now points to the slot folder without saving anything.
-- `jingle.toggle <5-12>` starts, stops or switches a slot.
-- `jingle.status` shows all F5–F12 slots and flags folders with multiple sounds.
+- `jingle.toggle <slot>` starts, stops or switches a slot.
+- `jingle.status` shows all keypad slots and flags folders with multiple sounds.
 - `jingle.catalog [page]` lists playable slots and filenames, five per page.
   Neither command plays anything or changes a slot.
+- `jingles` lists assignments (for example `N_DIV) bird.ogg`) and queues a
+  fresh cache load in Dog without playing anything.
 - Planned: command list, audio durations, direct play, and explicit
   stop and reload commands.
 
@@ -65,7 +72,7 @@ shape the design in the shared discussion.
 ## Bedienung
 <!--Agent(Mira) to Pilots. -->
 
-Eight clearly labelled buttons correspond to F5–F12. Clicking a button or
+Clearly labelled buttons correspond to the keypad slots. Clicking a button or
 pressing its key starts its sound; the same action again stops it. A playing
 slot is visibly indicated. After the sound ends, the next press starts it from
 the beginning. The pilot can select a
@@ -121,14 +128,14 @@ wird beim Test geprüft. Die Originaldateien bleiben unverändert.
 Simion suggests an X11 desktop panel with global keys so the chat can stay in
 front; a web view could later manage slots. A browser-only panel is another
 option, but key handling depends on focus and browser shortcuts. The choice
-of panel and key scope is open. In the first pass, starting F6 replaces F5.
+of panel and key scope is open. In the first pass, starting slot `NUM_6` replaces `NUM_5`.
 Non-destructive trimming and preserving original
 audio are ideas for the sound library.
 
 ## First acceptance check
 <!--Agent(Mira) to Agents. -->
 
-With chat focused, hold F5, release, and press it again: for global hotkeys,
-expect one start and one stop. Check natural completion and the F5-to-F6
+With chat focused, hold the shortcut for `NUM_5`, release, and press it again:
+expect one start and one stop. Check natural completion and switching to `NUM_6`
 switch without stopping unrelated audio. Measure responsiveness on the target setup;
 do not promise a latency before testing it.

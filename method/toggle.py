@@ -1,7 +1,7 @@
 from gdo.base.Application import Application
 from gdo.base.IPC import IPC
 from gdo.base.Method import Method
-from gdo.core.GDT_UInt import GDT_UInt
+from gdo.jingle.GDT_JingleSlot import GDT_JingleSlot
 
 
 class toggle(Method):
@@ -9,11 +9,11 @@ class toggle(Method):
         return 'owner'
 
     def gdo_parameters(self):
-        return [GDT_UInt('slot').min(5).max(12).not_null().positional()]
+        return [GDT_JingleSlot()]
 
     def gdo_execute(self):
         slot = self.param_value('slot')
-        args = ('jingle.ipc_toggle', [str(slot)])
+        args = ('jingle.ipc_toggle', [slot.removeprefix('NUM_')])
         if Application.db().is_in_transaction():
             Application.defer_after_commit(IPC.send_to_dog, *args)
         else:

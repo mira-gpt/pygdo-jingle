@@ -8,17 +8,18 @@ from gdo.base.process_label import labeled_command
 from gdo.base.Logger import Logger
 
 
-SLOTS = range(5, 13)
+SLOTS = (*[f'NUM_{digit}' for digit in range(10)], 'NUM_DIV', 'NUM_MUL',
+         'NUM_PLUS', 'NUM_MINUS', 'NUM_ENTER', 'NUM_COMMA')
 SUFFIXES = {'.mp3', '.ogg', '.wav'}
 PCM_RATE = 48000
 PCM_CHANNELS = 2
-MAX_PCM_BYTES = 2 * 1024 * 1024  # Per slot; at most 16 MiB retained.
+MAX_PCM_BYTES = 2 * 1024 * 1024  # Per slot; at most 32 MiB retained.
 
 
 def jingle_files(directory, slot):
     if slot not in SLOTS:
-        raise ValueError('Choose F5–F12.')
-    folder = directory / f'F{slot}'
+        raise ValueError('Choose a numeric keypad slot.')
+    folder = directory / slot
     if folder.is_symlink():
         return []
     try:
@@ -132,6 +133,14 @@ class PCMCache:
                 if self.signature(signature[0]) == signature:
                     self._clips[slot] = (signature, pcm)
 
+    async def clear(self):
+        self._clips.clear()
+        self._pending.clear()
+        worker, self._worker = self._worker, None
+        if worker is not None and not worker.done():
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
+
 
 async def play_jingle(command, pcm=None):
     process = None
@@ -166,9 +175,13 @@ class Hotkeys:
                     path = None
                 self._pcm.get(slot, path)
 
+    async def clear_cache(self):
+        if self._pcm:
+            await self._pcm.clear()
+
     async def toggle(self, slot, directory):
         if slot not in SLOTS:
-            raise ValueError('Choose F5–F12.')
+            raise ValueError('Choose a numeric keypad slot.')
         async with self._lock:
             active_slot, task = self._active or (None, None)
             active = task is not None and not task.done()

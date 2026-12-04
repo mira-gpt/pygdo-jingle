@@ -22,7 +22,7 @@ class status(Method):
                     label = t('msg_jingle_ambiguous')
                 else:
                     label = files[0].name
-                slots.append(f'F{slot}: {label}')
+                slots.append(f'{slot}: {label}')
         except OSError:
             return self.err('err_jingle_catalog')
         return self.reply('msg_jingle_slots', (', '.join(slots),))

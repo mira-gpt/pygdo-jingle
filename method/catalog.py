@@ -23,7 +23,7 @@ class catalog(Method):
             for slot in SLOTS:
                 files = jingle_files(directory, slot)
                 if len(files) == 1:
-                    keys.append(f'F{slot}: {files[0].name}')
+                    keys.append(f'{slot}: {files[0].name}')
         except OSError:
             return self.err('err_jingle_catalog')
         if not keys:
